@@ -1,0 +1,6 @@
+{
+  "name": "NovaRead Pro",
+  "description": "Offline commercial-grade E-Book & PDF Reader supporting EPUB, PDF, FB2, CBZ, TXT, and Markdown with customizable typography, highlights, annotations, offline TTS, reading stats, and speed-reading tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
