@@ -1,4 +1,4 @@
-name: Build Signed Play Store AAB & APK
+name: Build Signed Play Store AAB & APK v2
 
 on:
   push:
@@ -18,9 +18,6 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
@@ -71,3 +68,4 @@ jobs:
             NovaRead-Pro-Signed-Release.aab
             app/build/outputs/apk/debug/*.apk
             release-key.jks
+
