@@ -1,4 +1,4 @@
-name: Build Signed Play Store AAB & APK v2
+name: Build Signed Play Store AAB & APK
 
 on:
   push:
