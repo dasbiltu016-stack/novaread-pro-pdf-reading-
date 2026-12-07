@@ -1,71 +1,25 @@
-name: Build Signed Play Store AAB & APK
+name: Build Play Store App
 
-on:
-  push:
-    branches: [ "main", "master" ]
-  workflow_dispatch:
+on: [push, workflow_dispatch]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
-
-      - name: Make gradlew executable
-        run: chmod +x ./gradlew
-
-      - name: Generate Debug and Release Keystores
-        run: |
-          keytool -genkeypair -v \
-            -keystore debug.keystore \
-            -alias androiddebugkey \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -storepass android \
-            -keypass android \
-            -dname "CN=Android Debug,O=Android,C=US"
-
-          keytool -genkeypair -v \
-            -keystore release-key.jks \
-            -alias novaread_key \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -storepass Novaread@2026 \
-            -keypass Novaread@2026 \
-            -dname "CN=Biltu Development, OU=AppDev, O=Biltu Development, L=Alipurduar, S=West Bengal, C=IN"
-
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
-
-      - name: Build Release AAB
-        run: ./gradlew bundleRelease --no-daemon --stacktrace
-
-      - name: Sign Release AAB for Play Store
-        run: |
-          AAB_PATH=$(find app/build/outputs/bundle/release -name "*.aab" | head -n 1)
-          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
-            -keystore release-key.jks \
-            -storepass Novaread@2026 \
-            -keypass Novaread@2026 \
-            "$AAB_PATH" novaread_key
-          cp "$AAB_PATH" NovaRead-Pro-Signed-Release.aab
-
-      - name: Upload Ready Files
-        uses: actions/upload-artifact@v4
+      - run: chmod +x ./gradlew
+      - run: keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
+      - run: keytool -genkeypair -v -keystore release-key.jks -alias novaread_key -keyalg RSA -keysize 2048 -validity 10000 -storepass Novaread@2026 -keypass Novaread@2026 -dname "CN=Biltu Development,O=Biltu Development,C=IN"
+      - run: ./gradlew assembleDebug bundleRelease --no-daemon
+      - run: AAB=$(find app/build/outputs/bundle/release -name "*.aab" | head -n 1) && jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore release-key.jks -storepass Novaread@2026 -keypass Novaread@2026 "$AAB" novaread_key && cp "$AAB" NovaRead-Pro-Signed.aab
+      - uses: actions/upload-artifact@v4
         with:
-          name: NovaRead-Pro-PlayStore-Ready
+          name: NovaRead-Pro-Files
           path: |
-            NovaRead-Pro-Signed-Release.aab
+            NovaRead-Pro-Signed.aab
             app/build/outputs/apk/debug/*.apk
             release-key.jks
-
