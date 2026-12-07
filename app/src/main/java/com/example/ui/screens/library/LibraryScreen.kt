@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -207,7 +208,7 @@ fun LibraryScreen(
                         modifier = Modifier.testTag("toggle_view_mode_button")
                     ) {
                         Icon(
-                            imageVector = if (state.isGridView) Icons.Default.ViewList else Icons.Default.GridView,
+                            imageVector = if (state.isGridView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
                             contentDescription = "Toggle grid or list view"
                         )
                     }

@@ -68,7 +68,7 @@ fun AppLockVaultScreen(
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
     fun launchBiometric() {
-        if (canUseBiometric && activity != null) {
+        if (activity != null && biometricEnabled && biometricReady) {
             BiometricHelper.authenticate(
                 activity = activity,
                 title = title,
@@ -179,7 +179,7 @@ fun ShelfUnlockDialog(
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
     fun launchBiometric() {
-        if (canUseBiometric && activity != null) {
+        if (activity != null && biometricEnabled && biometricReady) {
             BiometricHelper.authenticate(
                 activity = activity,
                 title = "Unlock \"$shelfName\" Shelf",
