@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy - NovaRead Pro</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #1d4ed8;
+      --border: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --card: #111827;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #60a5fa;
+        --border: #1f2937;
+      }
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 32px;
+      box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.9rem;
+      line-height: 1.25;
+    }
+    h2 {
+      margin-top: 28px;
+      margin-bottom: 10px;
+      font-size: 1.2rem;
+      color: var(--accent);
+    }
+    p, li {
+      font-size: 1rem;
+    }
+    ul {
+      padding-left: 20px;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background-color: rgba(29, 78, 216, 0.12);
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    a {
+      color: var(--accent);
+    }
+    footer {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="badge">100% Offline &amp; Private</span>
+    <h1>Privacy Policy for NovaRead Pro</h1>
+    <div class="meta">
+      <strong>Effective Date:</strong> December 7, 2026<br />
+      <strong>Application ID:</strong> com.aistudio.novaread.kmpqzx<br />
+      <strong>Developer Contact:</strong> <a href="mailto:dasbiltu016@gmail.com">dasbiltu016@gmail.com</a>
+    </div>
+
+    <p>
+      NovaRead Pro is an offline e-book and PDF reader built with user privacy as a core principle.
+      This Privacy Policy explains how the app handles information when you use it on your Android device.
+    </p>
+
+    <h2>1. Zero Data Collection &amp; No Internet Access</h2>
+    <p>
+      NovaRead Pro does <strong>not</strong> collect, transmit, sell, or share any personal or usage data.
+      The app does not request the <code>INTERNET</code> permission, contains no advertising SDKs,
+      includes no third-party analytics or crash-reporting trackers, and never communicates with external servers.
+    </p>
+
+    <h2>2. Data Stored Locally on Your Device</h2>
+    <p>
+      All data you create or import remains strictly on your device inside app-private storage (using Room SQLite and Jetpack DataStore):
+    </p>
+    <ul>
+      <li><strong>Imported Documents &amp; Covers:</strong> E-books and PDF files you choose to import (EPUB, PDF, FB2, CBZ, TXT, MD, HTML) and their extracted cover images.</li>
+      <li><strong>Reading Activity &amp; Annotations:</strong> Reading progress, bookmarks, highlights, PDF ink annotations, notes, reading statistics, and saved lexicon/vocabulary entries.</li>
+      <li><strong>App Preferences &amp; Security Settings:</strong> Reader display settings and, if enabled, a one-way cryptographic hash (SHA-256) of your 4-digit PIN.</li>
+    </ul>
+
+    <h2>3. File Access via Storage Access Framework (SAF)</h2>
+    <p>
+      NovaRead Pro does <strong>not</strong> request broad device storage permissions (such as <code>READ_EXTERNAL_STORAGE</code>,
+      <code>WRITE_EXTERNAL_STORAGE</code>, <code>READ_MEDIA_*</code>, or <code>MANAGE_EXTERNAL_STORAGE</code>).
+      When you import books, export notes, or create/restore a local ZIP backup, the app uses Android's system
+      Storage Access Framework (SAF) so it can access only the specific files or folders you explicitly select.
+    </p>
+
+    <h2>4. Biometric &amp; PIN App Lock</h2>
+    <p>
+      If you choose to enable App Lock or Private Bookshelf Lock, NovaRead Pro uses Android's
+      <code>BiometricPrompt</code> API (<code>USE_BIOMETRIC</code> / <code>USE_FINGERPRINT</code> permissions).
+      All biometric verification is handled securely by your Android operating system hardware; NovaRead Pro never
+      accesses, reads, or stores your raw fingerprint or facial biometric data.
+    </p>
+
+    <h2>5. Text-to-Speech (TTS)</h2>
+    <p>
+      When you use the Read Aloud feature, NovaRead Pro queries and uses your device's configured local Android
+      Text-to-Speech service (<code>android.intent.action.TTS_SERVICE</code>) to synthesize speech on your device.
+    </p>
+
+    <h2>6. Local Backups &amp; Data Deletion</h2>
+    <ul>
+      <li><strong>One-Click ZIP Backups:</strong> When you export a backup ZIP file, the file is saved strictly to the local location you select via Android's file picker.</li>
+      <li><strong>Android System Backup:</strong> Standard Android system backup rules apply only if you have device backup enabled in your Android OS settings.</li>
+      <li><strong>Deleting Your Data:</strong> You can delete individual books, notes, or statistics directly inside the app, or remove all app data at any time by clearing storage in Android Settings or uninstalling NovaRead Pro.</li>
+    </ul>
+
+    <h2>7. Children's Privacy</h2>
+    <p>
+      Because NovaRead Pro operates completely offline and collects zero personal information from any user,
+      it does not knowingly collect personal data from children under the age of 13 or any applicable age of consent.
+    </p>
+
+    <h2>8. Changes to This Privacy Policy</h2>
+    <p>
+      We may update this Privacy Policy from time to time if app features change. Any updates will be posted on this
+      page with an updated effective date.
+    </p>
+
+    <h2>9. Contact Us</h2>
+    <p>
+      If you have any questions about this Privacy Policy or NovaRead Pro, please contact us at
+      <a href="mailto:dasbiltu016@gmail.com">dasbiltu016@gmail.com</a>.
+    </p>
+
+    <footer>
+      &copy; 2026 NovaRead Pro. All rights reserved.
+    </footer>
+  </main>
+</body>
+</html>
