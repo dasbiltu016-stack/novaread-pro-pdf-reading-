@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimalist open-book & reading-spark silhouette centered inside the 66dp safe zone -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,39 C47,36 37,35 30,37 L30,71 C37,69 47,70 54,74 C61,70 71,69 78,71 L78,37 C71,35 61,36 54,39 Z M34,41 C39.5,39.8 46.8,40.4 52,42.8 L52,68.2 C46.8,65.8 39.5,65.2 34,66.4 Z M74,66.4 C68.5,65.2 61.2,65.8 56,68.2 L56,42.8 C61.2,40.4 68.5,39.8 74,41 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,28 L55.8,32.2 L60,34 L55.8,35.8 L54,40 L52.2,35.8 L48,34 L52.2,32.2 Z" />
+</vector>

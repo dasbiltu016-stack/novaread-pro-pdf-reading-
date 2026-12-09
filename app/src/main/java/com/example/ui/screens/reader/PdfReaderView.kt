@@ -88,6 +88,7 @@ fun PdfReaderView(
     onCycleColorMode: () -> Unit,
     onToggleAutoCrop: () -> Unit,
     onToggleMenu: () -> Unit,
+    hideOverlayStrip: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val safeCount = pageCount.coerceAtLeast(1)
@@ -160,8 +161,8 @@ fun PdfReaderView(
             )
         }
 
-        // Top-right floating PDF tool strip
-        Surface(
+        // Bottom floating PDF tool strip (hidden when Reader HUD or TTS bar is open)
+        if (!hideOverlayStrip) Surface(
             color = Color(0xCC131B2E),
             shape = RoundedCornerShape(24.dp),
             shadowElevation = 6.dp,

@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -90,6 +89,7 @@ import com.example.data.model.TextAlignOption
 import com.example.data.model.TocItem
 import com.example.tts.TtsUiState
 import kotlinx.coroutines.delay
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -163,7 +163,7 @@ fun AppearanceSettingsSheet(
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Line Spacing: ${String.format("%.2f", settings.lineHeightMultiplier)}x", style = MaterialTheme.typography.labelMedium)
+                    Text("Line Spacing: ${String.format(Locale.US, "%.2f", settings.lineHeightMultiplier)}x", style = MaterialTheme.typography.labelMedium)
                     Slider(
                         value = settings.lineHeightMultiplier,
                         onValueChange = { v -> onUpdate { it.copy(lineHeightMultiplier = v) } },
@@ -665,13 +665,19 @@ fun TtsMiniPlayerBar(
                     Column {
                         Text("Offline Read Aloud", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            text = if (ttsState.isUnavailable) {
-                                "TTS engine unavailable on this device"
-                            } else {
-                                "Sentence ${ttsState.currentSentenceIndex + 1} / ${ttsState.totalSentences.coerceAtLeast(1)}"
+                            text = when {
+                                ttsState.isUnavailable -> "TTS engine unavailable on this device"
+                                ttsState.errorMessage != null -> ttsState.errorMessage
+                                ttsState.totalSentences == 0 -> "No readable text in this section"
+                                ttsState.isInitializing -> "Starting offline speech engine…"
+                                else -> "Sentence ${ttsState.currentSentenceIndex + 1} / ${ttsState.totalSentences}"
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (ttsState.isUnavailable || ttsState.errorMessage != null) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
                         )
                     }
                 }
@@ -698,7 +704,7 @@ fun TtsMiniPlayerBar(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Speed ${String.format("%.1fx", ttsState.speechRate)}", style = MaterialTheme.typography.labelSmall)
+                Text("Speed ${String.format(Locale.US, "%.1fx", ttsState.speechRate)}", style = MaterialTheme.typography.labelSmall)
                 Slider(
                     value = ttsState.speechRate,
                     onValueChange = onRateChange,

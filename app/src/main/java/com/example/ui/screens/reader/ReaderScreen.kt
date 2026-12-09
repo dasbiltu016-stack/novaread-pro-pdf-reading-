@@ -17,12 +17,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.FlashOn
@@ -30,7 +32,6 @@ import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VerticalAlignBottom
 import androidx.compose.material3.AlertDialog
@@ -184,6 +185,7 @@ fun ReaderScreen(
                         viewModel.updateSettings { it.copy(pdfAutoCropMargins = !it.pdfAutoCropMargins) }
                     },
                     onToggleMenu = viewModel::toggleMenu,
+                    hideOverlayStrip = state.showMenu || state.showTtsBar,
                     modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
                 )
             }
@@ -297,6 +299,40 @@ fun ReaderScreen(
             }
         }
 
+        // Quick-access Floating Audio (TTS) Pill
+        val canReadAloud = state.book != null && state.book?.format != BookFormat.CBZ
+        AnimatedVisibility(
+            visible = canReadAloud && !state.showMenu && !state.showTtsBar && !state.isLoading,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 10.dp, end = 14.dp)
+        ) {
+            Surface(
+                onClick = viewModel::toggleTtsPlayer,
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.94f),
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                shape = RoundedCornerShape(24.dp),
+                shadowElevation = 6.dp,
+                modifier = Modifier.testTag("reader_audio_fab")
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                        contentDescription = "Audio Read Aloud",
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Audio", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+
         // TTS Mini Player
         AnimatedVisibility(
             visible = state.showTtsBar,
@@ -359,7 +395,13 @@ fun ReaderScreen(
                             color = Color(0xFFE8B86D)
                         )
                     }
-                    if (state.book?.format != BookFormat.PDF && state.book?.format != BookFormat.CBZ) {
+                    if (state.book?.format != BookFormat.CBZ) {
+                        IconButton(
+                            onClick = viewModel::toggleTtsPlayer,
+                            modifier = Modifier.testTag("reader_audio_top_button")
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Audio Read Aloud")
+                        }
                         IconButton(onClick = { showSearchSheet = true }) {
                             Icon(Icons.Default.Search, contentDescription = "Search in book")
                         }
@@ -431,16 +473,18 @@ fun ReaderScreen(
                             label = "Contents",
                             onClick = { showTocSheet = true }
                         )
+                        if (state.book?.format != BookFormat.CBZ) {
+                            HudActionButton(
+                                icon = Icons.AutoMirrored.Filled.VolumeUp,
+                                label = "Audio",
+                                onClick = viewModel::toggleTtsPlayer
+                            )
+                        }
                         if (state.book?.format != BookFormat.PDF && state.book?.format != BookFormat.CBZ) {
                             HudActionButton(
                                 icon = Icons.Default.FormatSize,
                                 label = "Aa",
                                 onClick = { showAppearanceSheet = true }
-                            )
-                            HudActionButton(
-                                icon = Icons.Default.RecordVoiceOver,
-                                label = "Read Aloud",
-                                onClick = viewModel::toggleTtsPlayer
                             )
                             HudActionButton(
                                 icon = Icons.Default.FlashOn,
@@ -513,7 +557,13 @@ fun ReaderScreen(
             query = state.searchQuery,
             results = state.searchResults,
             onQueryChange = viewModel::searchInBook,
-            onSelectMatch = { match -> viewModel.goToChapter(match.chapterIndex, 0) },
+            onSelectMatch = { match ->
+                if (state.book?.format == BookFormat.PDF) {
+                    viewModel.updatePagePosition(0, match.chapterIndex, state.pdfPageCount)
+                } else {
+                    viewModel.goToChapter(match.chapterIndex, 0)
+                }
+            },
             onDismiss = { showSearchSheet = false }
         )
     }

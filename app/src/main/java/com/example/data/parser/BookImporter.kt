@@ -151,13 +151,25 @@ class BookImporter(private val context: Context) {
             BookFormat.TXT, BookFormat.MD, BookFormat.HTML -> TextDocumentParser.parse(file, book.format, book.title)
             BookFormat.PDF -> {
                 val pageCount = PdfDocumentEngine(file).use { it.getPageCount() }
+                val pageTexts = PdfDocumentEngine.extractAllPagesText(file, pageCount)
+                val chapters = (0 until pageCount).map { idx ->
+                    val txt = pageTexts.getOrElse(idx) { "" }
+                    val words = if (txt.isBlank()) 0 else txt.split(Regex("\\s+")).count { it.isNotBlank() }
+                    com.example.data.model.BookChapter(
+                        index = idx,
+                        title = "Page ${idx + 1}",
+                        blocks = if (txt.isBlank()) emptyList() else listOf(com.example.data.model.TextBlock.Paragraph(txt, 0)),
+                        plainText = txt,
+                        wordCount = words
+                    )
+                }
                 ParsedBook(
                     title = book.title,
                     author = book.author,
                     description = book.description,
-                    chapters = emptyList(),
+                    chapters = chapters,
                     toc = (0 until pageCount).map { com.example.data.model.TocItem("Page ${it + 1}", it) },
-                    totalWords = 0
+                    totalWords = chapters.sumOf { it.wordCount }
                 )
             }
         }

@@ -157,6 +157,9 @@ class ReaderViewModel(
                         currentPageIndex = startPage
                     )
                 }
+                prepareTtsForChapter(parsed, startPage)
+                val s = uiState.value.settings
+                ttsManager.initialize(s.ttsSpeechRate, s.ttsPitch)
             } else {
                 val parsed = readerRepository.loadBookContent(book)
                 val safeChapter = book.currentChapterIndex.coerceIn(0, (parsed.chapters.size - 1).coerceAtLeast(0))
@@ -171,6 +174,8 @@ class ReaderViewModel(
                     )
                 }
                 prepareTtsForChapter(parsed, safeChapter)
+                val s = uiState.value.settings
+                ttsManager.initialize(s.ttsSpeechRate, s.ttsPitch)
             }
         }.onFailure { err ->
             internalState.update {
@@ -181,9 +186,14 @@ class ReaderViewModel(
 
     private fun prepareTtsForChapter(parsed: ParsedBook, chapterIdx: Int) {
         val chapter = parsed.chapters.getOrNull(chapterIdx) ?: return
-        ttsManager.loadText(chapter.plainText) {
+        val isPdf = uiState.value.book?.format == BookFormat.PDF
+        ttsManager.loadText(chapter.plainText, chapterKey = (bookId.toInt() * 10000) + chapterIdx) {
             if (chapterIdx + 1 < parsed.chapters.size) {
-                goToChapter(chapterIdx + 1)
+                if (isPdf) {
+                    updatePagePosition(0, chapterIdx + 1, uiState.value.pdfPageCount)
+                } else {
+                    goToChapter(chapterIdx + 1)
+                }
                 ttsManager.playFrom(0)
             }
         }
@@ -242,6 +252,9 @@ class ReaderViewModel(
         currentPdfPageFlow.value = pageIndex
         internalState.update {
             it.copy(currentChapterIndex = chapterIndex, currentPageIndex = pageIndex)
+        }
+        if (uiState.value.book?.format == BookFormat.PDF) {
+            uiState.value.parsedBook?.let { prepareTtsForChapter(it, pageIndex) }
         }
         persistProgress(chapterIndex, pageIndex, totalPagesInChapter)
     }
@@ -309,7 +322,15 @@ class ReaderViewModel(
         if (show) {
             val s = uiState.value.settings
             ttsManager.initialize(s.ttsSpeechRate, s.ttsPitch)
-            uiState.value.parsedBook?.let { prepareTtsForChapter(it, uiState.value.currentChapterIndex) }
+            val targetIdx = if (uiState.value.book?.format == BookFormat.PDF) {
+                uiState.value.currentPageIndex
+            } else {
+                uiState.value.currentChapterIndex
+            }
+            uiState.value.parsedBook?.let { prepareTtsForChapter(it, targetIdx) }
+            if (!ttsManager.state.value.isPlaying && ttsManager.state.value.totalSentences > 0) {
+                ttsManager.playFrom()
+            }
         } else {
             ttsManager.pause()
         }
