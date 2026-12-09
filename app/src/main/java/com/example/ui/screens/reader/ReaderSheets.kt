@@ -642,6 +642,8 @@ fun TtsMiniPlayerBar(
     onNextSentence: () -> Unit,
     onRateChange: (Float) -> Unit,
     onSleepTimer: (Int?) -> Unit,
+    onRetryEngine: () -> Unit,
+    onOpenTtsSettings: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -656,23 +658,33 @@ fun TtsMiniPlayerBar(
         Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                     Spacer(Modifier.width(8.dp))
-                    Column {
-                        Text("Offline Read Aloud", style = MaterialTheme.typography.titleMedium)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Offline Read Aloud",
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         Text(
                             text = when {
-                                ttsState.isUnavailable -> "TTS engine unavailable on this device"
+                                ttsState.isUnavailable -> "No TTS engine active"
                                 ttsState.errorMessage != null -> ttsState.errorMessage
                                 ttsState.totalSentences == 0 -> "No readable text in this section"
-                                ttsState.isInitializing -> "Starting offline speech engine…"
+                                ttsState.isInitializing -> "Starting speech engine…"
                                 else -> "Sentence ${ttsState.currentSentenceIndex + 1} / ${ttsState.totalSentences}"
                             },
                             style = MaterialTheme.typography.labelSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                             color = if (ttsState.isUnavailable || ttsState.errorMessage != null) {
                                 MaterialTheme.colorScheme.error
                             } else {
@@ -682,20 +694,43 @@ fun TtsMiniPlayerBar(
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onPrevSentence) {
+                    IconButton(onClick = onPrevSentence, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Default.SkipPrevious, contentDescription = "Previous sentence")
                     }
-                    IconButton(onClick = onPlayPause) {
+                    IconButton(onClick = onPlayPause, modifier = Modifier.size(40.dp)) {
                         Icon(
                             imageVector = if (ttsState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = "Play or pause TTS"
                         )
                     }
-                    IconButton(onClick = onNextSentence) {
+                    IconButton(onClick = onNextSentence, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Default.SkipNext, contentDescription = "Next sentence")
                     }
-                    IconButton(onClick = onClose) {
+                    IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Default.Close, contentDescription = "Close TTS")
+                    }
+                }
+            }
+            if (ttsState.isUnavailable) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onRetryEngine,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.weight(1f).height(36.dp)
+                    ) {
+                        Text("Retry Audio", style = MaterialTheme.typography.labelMedium)
+                    }
+                    OutlinedButton(
+                        onClick = onOpenTtsSettings,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.weight(1f).height(36.dp)
+                    ) {
+                        Text("TTS Settings", style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }

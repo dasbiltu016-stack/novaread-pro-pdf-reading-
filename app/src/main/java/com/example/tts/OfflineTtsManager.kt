@@ -1,10 +1,13 @@
 package com.example.tts
 
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import kotlinx.coroutines.CoroutineScope
@@ -35,7 +38,8 @@ data class TtsUiState(
 class OfflineTtsManager(context: Context) {
 
     private val appContext = context.applicationContext
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
 
     private val speechAudioAttributes: AudioAttributes = AudioAttributes.Builder()
@@ -45,7 +49,7 @@ class OfflineTtsManager(context: Context) {
 
     private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
         if (focusChange == AudioManager.AUDIOFOCUS_LOSS || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-            scope.launch { pause() }
+            mainHandler.post { pause() }
         }
     }
 
@@ -56,6 +60,7 @@ class OfflineTtsManager(context: Context) {
         .build()
 
     private var tts: TextToSpeech? = null
+    private var activeInitToken = 0
     private var sentences: List<String> = emptyList()
     private var onChapterFinished: (() -> Unit)? = null
     private var sleepTimerJob: Job? = null
@@ -67,106 +72,169 @@ class OfflineTtsManager(context: Context) {
 
     fun initialize(rate: Float = _state.value.speechRate, pitch: Float = _state.value.pitch) {
         _state.update { it.copy(speechRate = rate, pitch = pitch) }
-        if (tts != null) return
+        if (_state.value.isReady && tts != null) return
+        if (_state.value.isInitializing) return
 
+        val candidates = discoverCandidateEngines()
+        tryInitializeNextEngine(candidates, index = 0)
+    }
+
+    fun retryInitialize() {
+        shutdown()
+        val candidates = discoverCandidateEngines()
+        tryInitializeNextEngine(candidates, index = 0)
+    }
+
+    private fun discoverCandidateEngines(): List<String?> {
+        val discovered = runCatching {
+            val intent = Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE)
+            appContext.packageManager.queryIntentServices(intent, 0)
+                .mapNotNull { it.serviceInfo?.packageName }
+                .distinct()
+        }.getOrDefault(emptyList())
+
+        val ordered = mutableListOf<String?>(null) // null = system default TTS engine
+        val preferred = listOf("com.google.android.tts", "com.samsung.SMT")
+        preferred.forEach { pkg ->
+            if (pkg in discovered || pkg == "com.google.android.tts") {
+                if (!ordered.contains(pkg)) ordered += pkg
+            }
+        }
+        discovered.forEach { pkg ->
+            if (!ordered.contains(pkg)) ordered += pkg
+        }
+        return ordered
+    }
+
+    private fun tryInitializeNextEngine(candidates: List<String?>, index: Int) {
+        if (index >= candidates.size) {
+            tts = null
+            pendingPlayIndex = null
+            _state.update {
+                it.copy(
+                    isReady = false,
+                    isInitializing = false,
+                    isUnavailable = true,
+                    isPlaying = false,
+                    errorMessage = "No offline TTS voice engine active"
+                )
+            }
+            return
+        }
+
+        val enginePackage = candidates[index]
+        val token = ++activeInitToken
         _state.update { it.copy(isInitializing = true, isUnavailable = false, errorMessage = null) }
 
-        var createdTts: TextToSpeech? = null
-        createdTts = TextToSpeech(appContext) { status ->
-            scope.launch {
-                val engine = createdTts
+        var localEngine: TextToSpeech? = null
+        val listener = TextToSpeech.OnInitListener { status ->
+            // Always post so localEngine assignment has completed even if constructor invokes onInit synchronously
+            mainHandler.post {
+                if (token != activeInitToken) {
+                    runCatching { localEngine?.shutdown() }
+                    return@post
+                }
+                val engine = localEngine
                 if (status == TextToSpeech.SUCCESS && engine != null) {
-                    engine.setAudioAttributes(speechAudioAttributes)
-                    selectBestLanguage(engine)
-                    engine.setSpeechRate(_state.value.speechRate)
-                    engine.setPitch(_state.value.pitch)
-                    engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                        override fun onStart(utteranceId: String?) {
-                            val idx = utteranceId?.removePrefix("sent_")?.toIntOrNull() ?: return
-                            scope.launch {
-                                _state.update {
-                                    it.copy(
-                                        currentSentenceIndex = idx,
-                                        isPlaying = true,
-                                        errorMessage = null
-                                    )
-                                }
-                            }
-                        }
-
-                        override fun onDone(utteranceId: String?) {
-                            val idx = utteranceId?.removePrefix("sent_")?.toIntOrNull() ?: return
-                            scope.launch {
-                                if (!_state.value.isPlaying) return@launch
-                                val next = idx + 1
-                                if (next < sentences.size) {
-                                    speakSentence(next)
-                                } else {
-                                    abandonAudioFocus()
-                                    _state.update { it.copy(isPlaying = false, currentSentenceIndex = 0) }
-                                    onChapterFinished?.invoke()
-                                }
-                            }
-                        }
-
-                        override fun onError(utteranceId: String?, errorCode: Int) {
-                            scope.launch {
-                                abandonAudioFocus()
-                                _state.update {
-                                    it.copy(
-                                        isPlaying = false,
-                                        errorMessage = "TTS audio error ($errorCode)"
-                                    )
-                                }
-                            }
-                        }
-
-                        @Deprecated("Deprecated in Java")
-                        override fun onError(utteranceId: String?) {
-                            scope.launch {
-                                abandonAudioFocus()
-                                _state.update {
-                                    it.copy(
-                                        isPlaying = false,
-                                        errorMessage = "TTS playback error"
-                                    )
-                                }
-                            }
-                        }
-                    })
-
-                    tts = engine
-                    _state.update {
-                        it.copy(
-                            isReady = true,
-                            isInitializing = false,
-                            isUnavailable = false,
-                            errorMessage = null
-                        )
-                    }
-
-                    val pending = pendingPlayIndex
-                    pendingPlayIndex = null
-                    if (pending != null) {
-                        playFrom(pending)
-                    }
+                    configureInitializedEngine(engine)
                 } else {
-                    runCatching { createdTts?.shutdown() }
-                    tts = null
-                    pendingPlayIndex = null
+                    runCatching { engine?.shutdown() }
+                    if (tts === engine) tts = null
+                    tryInitializeNextEngine(candidates, index + 1)
+                }
+            }
+        }
+
+        localEngine = runCatching {
+            if (enginePackage == null) {
+                TextToSpeech(appContext, listener)
+            } else {
+                TextToSpeech(appContext, listener, enginePackage)
+            }
+        }.getOrNull()
+
+        if (localEngine == null) {
+            tryInitializeNextEngine(candidates, index + 1)
+        } else {
+            tts = localEngine
+        }
+    }
+
+    private fun configureInitializedEngine(engine: TextToSpeech) {
+        engine.setAudioAttributes(speechAudioAttributes)
+        selectBestLanguage(engine)
+        engine.setSpeechRate(_state.value.speechRate)
+        engine.setPitch(_state.value.pitch)
+        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {
+                val idx = utteranceId?.removePrefix("sent_")?.toIntOrNull() ?: return
+                mainHandler.post {
                     _state.update {
                         it.copy(
-                            isReady = false,
-                            isInitializing = false,
-                            isUnavailable = true,
-                            isPlaying = false,
-                            errorMessage = "No offline TTS voice engine available on this device"
+                            currentSentenceIndex = idx,
+                            isPlaying = true,
+                            errorMessage = null
                         )
                     }
                 }
             }
+
+            override fun onDone(utteranceId: String?) {
+                val idx = utteranceId?.removePrefix("sent_")?.toIntOrNull() ?: return
+                mainHandler.post {
+                    if (!_state.value.isPlaying) return@post
+                    val next = idx + 1
+                    if (next < sentences.size) {
+                        speakSentence(next)
+                    } else {
+                        abandonAudioFocus()
+                        _state.update { it.copy(isPlaying = false, currentSentenceIndex = 0) }
+                        onChapterFinished?.invoke()
+                    }
+                }
+            }
+
+            override fun onError(utteranceId: String?, errorCode: Int) {
+                mainHandler.post {
+                    abandonAudioFocus()
+                    _state.update {
+                        it.copy(
+                            isPlaying = false,
+                            errorMessage = "TTS audio error ($errorCode)"
+                        )
+                    }
+                }
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) {
+                mainHandler.post {
+                    abandonAudioFocus()
+                    _state.update {
+                        it.copy(
+                            isPlaying = false,
+                            errorMessage = "TTS playback error"
+                        )
+                    }
+                }
+            }
+        })
+
+        tts = engine
+        _state.update {
+            it.copy(
+                isReady = true,
+                isInitializing = false,
+                isUnavailable = false,
+                errorMessage = null
+            )
         }
-        tts = createdTts
+
+        val pending = pendingPlayIndex
+        pendingPlayIndex = null
+        if (pending != null) {
+            playFrom(pending)
+        }
     }
 
     private fun selectBestLanguage(engine: TextToSpeech) {
@@ -174,7 +242,7 @@ class OfflineTtsManager(context: Context) {
             Locale.getDefault(),
             Locale.US,
             Locale.ENGLISH,
-            engine.defaultVoice?.locale
+            runCatching { engine.defaultVoice?.locale }.getOrNull()
         )
         for (locale in candidates) {
             val result = runCatching { engine.setLanguage(locale) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
@@ -214,8 +282,18 @@ class OfflineTtsManager(context: Context) {
         val safeIdx = index.coerceIn(0, sentences.lastIndex)
         if (!_state.value.isReady || tts == null) {
             pendingPlayIndex = safeIdx
-            _state.update { it.copy(isPlaying = true, currentSentenceIndex = safeIdx, errorMessage = null) }
-            initialize(_state.value.speechRate, _state.value.pitch)
+            _state.update {
+                it.copy(
+                    isPlaying = true,
+                    isUnavailable = false,
+                    currentSentenceIndex = safeIdx,
+                    errorMessage = null
+                )
+            }
+            if (!_state.value.isInitializing) {
+                val candidates = discoverCandidateEngines()
+                tryInitializeNextEngine(candidates, index = 0)
+            }
             return
         }
 
@@ -271,6 +349,7 @@ class OfflineTtsManager(context: Context) {
     }
 
     fun shutdown() {
+        activeInitToken++
         sleepTimerJob?.cancel()
         pendingPlayIndex = null
         abandonAudioFocus()
@@ -338,5 +417,19 @@ class OfflineTtsManager(context: Context) {
             }
         }
         return result
+    }
+
+    companion object {
+        fun openDeviceTtsSettings(context: Context) {
+            val ttsIntent = Intent("com.android.settings.TTS_SETTINGS").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            runCatching { context.startActivity(ttsIntent) }.onFailure {
+                val fallback = Intent(android.provider.Settings.ACTION_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                runCatching { context.startActivity(fallback) }
+            }
+        }
     }
 }

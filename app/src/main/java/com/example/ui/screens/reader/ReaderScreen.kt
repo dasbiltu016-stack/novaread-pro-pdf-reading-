@@ -61,6 +61,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,6 +70,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.BookFormat
 import com.example.data.model.ReadingMode
 import com.example.data.model.TapAction
+import com.example.tts.OfflineTtsManager
 import kotlin.math.roundToInt
 
 @Composable
@@ -78,6 +80,7 @@ fun ReaderScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val view = LocalView.current
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -355,6 +358,11 @@ fun ReaderScreen(
                     viewModel.updateSettings { it.copy(ttsSpeechRate = rate) }
                 },
                 onSleepTimer = { mins -> viewModel.ttsManager.startSleepTimer(mins) },
+                onRetryEngine = {
+                    viewModel.ttsManager.retryInitialize()
+                    viewModel.ttsManager.playFrom()
+                },
+                onOpenTtsSettings = { OfflineTtsManager.openDeviceTtsSettings(context) },
                 onClose = viewModel::toggleTtsPlayer
             )
         }
